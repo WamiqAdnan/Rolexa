@@ -80,7 +80,7 @@ Built from: <files> on <date>. Newest resume wins. Rolexa answers forms only fro
 
 ## 4. roles (what to search for)
 
-From the profile, propose 3–8 **role families** with search keywords. Show them as a table and ask the user to add, drop or rename:
+From the profile, propose 3–8 **role families** with search keywords. Show them as a table and ask the user to add, drop, rename or reorder. **Order matters:** list them most important first (the families most likely to find jobs the others don't). LinkedIn often rate-limits a run part-way, so `plan` runs the first half in this order and shuffles the rest each run (SITES.md "LinkedIn order").
 
 | tag | name | keywords (LinkedIn / Indeed) | slugs (Bayt / Naukri Gulf) |
 |---|---|---|---|
