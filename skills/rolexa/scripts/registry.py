@@ -4,6 +4,7 @@
   registry.py filter CARDS.tsv [--all] -> prints unseen, non-skipped rows (id,title,company,location,posted,url).
                                           Title skips (config title_skip / level_skip) are recorded as 'title-skip';
                                           the same company+title already seen on another site as 'dup-of:<id>'
+                                          (gender tags like '(m/f/d)' ignored)
                                           (except a title of 4 words or fewer first seen 14+ days ago: that
                                           passes, flagged 'repost? of <id> (<date>, <verdict>)' in column 7);
                                           cards posted before their site's last run are dropped unrecorded
@@ -83,11 +84,24 @@ def skipper():
     return skip
 
 
+# Gender tags on European-style titles: '(m/f/d)', '(m/w/d)', '(f/m/x)', '(m/f/div)', '(all genders)', '(gn)',
+# or a bare 'm/f/d'. Boards and reposts often drop or add them, so 'Product Engineer (m/f/d)' and
+# 'Product Engineer' from the same company are the same job.
+GENDER_TAG = re.compile(
+    r"\(\s*(?:all\s+genders?|gn|[mfwdhx](?:\s*/\s*(?:div|[mfwdhx]))+)\s*\)"
+    r"|\b[mfwdhx](?:\s*/\s*(?:div|[mfwdhx])){2,}\b", re.I)
+
+
+def title_words(title):
+    """A title's lowercase alphanumeric words, without gender tags."""
+    return re.findall(r"[a-z0-9]+", GENDER_TAG.sub(" ", title or "").lower())
+
+
 def key(company, title):
-    """Cross-site identity: first two words of the company + the whole title, alphanumerics only."""
+    """Cross-site identity: first two words of the company + the whole title (gender tags dropped),
+    alphanumerics only."""
     c = re.findall(r"[a-z0-9]+", (company or "").lower())[:2]
-    t = re.findall(r"[a-z0-9]+", (title or "").lower())
-    return " ".join(c) + "|" + " ".join(t)
+    return " ".join(c) + "|" + " ".join(title_words(title))
 
 
 REPOST_DAYS = 14   # a same company + title match older than this may be a new job (see maybe_new_post)
@@ -102,7 +116,7 @@ def maybe_new_post(prev, title, today):
         age = (datetime.date.fromisoformat(today) - datetime.date.fromisoformat(prev.get("first_seen", ""))).days
     except ValueError:
         return False
-    return age > REPOST_DAYS and len(re.findall(r"[a-z0-9]+", (title or "").lower())) <= GENERIC_WORDS
+    return age > REPOST_DAYS and len(title_words(title)) <= GENERIC_WORDS
 
 
 def flag(row, prev):
