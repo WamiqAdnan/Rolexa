@@ -150,7 +150,7 @@ Rolexa only claims what your resumes and profile support. Anything in the Do NOT
 
 - Rolexa is an independent project. It is not affiliated with, endorsed by or connected to LinkedIn, Indeed, Bayt or Naukri Gulf. Their names are trademarks of their owners.
 - **Job sites restrict automated use.** LinkedIn's User Agreement, for example, forbids using bots, scrapers or other automated means to access its service, and other sites have similar terms. Searching and applying with Rolexa may break those terms, and a site can restrict or close your account.
-- Rolexa keeps that risk down but can't make automated use permitted. It searches logged out, away from your accounts. It moves at a slow, human pace, caps applications per site per day, and stops at the first CAPTCHA or warning. It never signs in for you, and in `assist` mode (recommended) you click Submit yourself.
+- Rolexa keeps that risk down but can't make automated use permitted. It searches logged out, away from your accounts. It moves at a slow, human pace with random waits between pages, caps applications per site per day, and stops at the first CAPTCHA or warning. It never signs in for you, and in `assist` mode (recommended) you click Submit yourself.
 - **You decide whether to use it, and you are responsible for following each site's terms** and for every application sent in your name. Check what Rolexa fills in before it goes out.
 - Rolexa is provided as is, without warranty of any kind (see [LICENSE](../../LICENSE)).
 

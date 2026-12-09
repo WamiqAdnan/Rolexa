@@ -19,11 +19,30 @@ Job IDs: LinkedIn is a bare number; the others are `indeed:<jk>`, `bayt:<id>`, `
 - The coarse filters return older cards; `registry.py filter` drops cards whose posted text ("3 hours ago", "25 Sep") is before the last run, with 12 h slack. Unreadable dates are kept.
 - If the gap is longer than a site's widest filter, `plan` warns: older postings can't be reached logged out.
 
+## Pace and jitter (every site)
+
+LinkedIn's guest search is rate-limited per IP: on a throttled IP it can allow only a handful of page loads before an HTTP 429. Fixed, round gaps also look scripted. So **every wait is random**, and nothing runs in parallel within a site.
+
+- **Wait snippet** (`javascript_tool`; MIN and MAX from the table):
+  `const s = MIN + Math.random() * (MAX - MIN); await new Promise(r => setTimeout(r, s * 1000)); Math.round(s)`
+  Keep one call at 30 s or less; chain two calls for longer gaps. On linkedin.com don't `eval` code in the same call as an `await` (the page's CSP blocks it); run it in the next call.
+- Use it in place of fixed waits, so no two gaps are the same.
+
+| Step | LinkedIn | Indeed, Bayt, Naukri Gulf |
+|---|---|---|
+| After a page loads, before reading it | 4–9 s | 3–7 s |
+| Scrolls on a results page | 3–5 (pick the count at random), 2.5–6.5 s apart | 2–3, 2–5 s apart |
+| Between two results pages (next search, see-more page) | **25–60 s** (two chained calls of 12–30 s) | 7–15 s |
+| Between two job pages | 20–40 s | 8–14 s |
+
+Jitter is pacing, not a way past a block: on a 429 or CAPTCHA the blocked page rule still applies.
+
 ## LinkedIn
 
 - URL: `/jobs/search/?keywords=<role keywords ORed>&location=<City, Country>&f_TPR=r<seconds>`. The logged-out search accepts Boolean (`OR`, quotes, `AND`, parentheses).
+- **LinkedIn order:** one search per role family. `plan` prints them with the first half of the user's saved roles (most important first) in that order and the rest shuffled each run, so when a 429 stops the site part-way, the searches that matter most have run and a different one is missed each time. Name the searches that ran and the one that hit the block in the run file's header.
 - It **ignores the work-type filter**: read Remote / Hybrid / On-site from the description.
-- Lists longer than about 60 cards: scrolling stops loading and `&start=` is ignored. Load the see-more endpoint one page at a time, at the same pace: `https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=<q>&location=<loc>&f_TPR=r<seconds>&start=60` (then 70, 80, … up to the count in the page header). `collect_cards.js` reads those bare cards directly.
+- Lists longer than about 60 cards: scrolling stops loading and `&start=` is ignored. Load the see-more endpoint one page at a time, with the same results-page gap (each load counts against the rate limit): `https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=<q>&location=<loc>&f_TPR=r<seconds>&start=60` (then 70, 80, … up to the count in the page header). `collect_cards.js` reads those bare cards directly.
 
 ## Indeed
 

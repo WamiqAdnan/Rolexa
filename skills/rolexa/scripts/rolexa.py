@@ -13,7 +13,7 @@
 ARGS can be passed as separate words or as one quoted string; order and case don't matter.
 Data home: $ROLEXA_HOME or ~/.rolexa
 """
-import datetime, glob, json, os, re, shlex, sys
+import datetime, glob, json, os, random, re, shlex, sys
 from pathlib import Path
 from urllib.parse import quote, quote_plus
 
@@ -338,6 +338,17 @@ def term(k):
     return f'"{k}"' if re.search(r"[^A-Za-z0-9]", k) else k
 
 
+def linkedin_order(roles):
+    """LinkedIn's guest search is rate-limited per IP and often stops a run part-way, so the
+    role families most likely to find jobs no other search finds go first. Roles are saved most
+    important first: the first half keeps that order, the rest come in a new random order each
+    run, so a block late in the list costs a different search each time."""
+    keep = (len(roles) + 1) // 2
+    head, tail = list(roles[:keep]), list(roles[keep:])
+    random.shuffle(tail)
+    return head + tail
+
+
 def urls(site, roles, loc, w):
     """(tag, url, verified) for every search page of one site."""
     code, row = loc.get("code"), COUNTRIES.get(loc.get("code"))
@@ -345,7 +356,7 @@ def urls(site, roles, loc, w):
     ok = code in VERIFIED
     out = []
     if site == "linkedin":
-        for x in roles:
+        for x in linkedin_order(roles):
             q = x.get("linkedin_query") or " OR ".join(term(k) for k in x["keywords"])
             for c in cities:
                 out.append((f"LI-{x['tag']}" + (f"@{c}" if c else ""),
