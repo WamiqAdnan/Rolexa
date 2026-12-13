@@ -1,7 +1,7 @@
 ---
 name: rolexa
-description: Job hunting agent for LinkedIn, Indeed, Bayt and Naukri Gulf. On first run it interviews the user (country and city, all their resumes, one CV or a CV per role, platforms, apply mode) and saves the answers. Each run searches the chosen sites logged out for jobs posted since the last run, fit-checks every description against the user's own resumes, and shows a High / Medium / Low shortlist. Then, only for jobs the user picks in the session, it fills applications in their logged-in Chrome and either waits for them to click Submit or submits itself, asking whenever it is unsure. Arguments override saved preferences for one run (sites, list / assist / auto, city:, country:, role:, days:, apply 1,3, save, setup). Use when the user runs /rolexa or asks to find, shortlist or apply to jobs on these sites.
-argument-hint: "[linkedin|indeed|bayt|naukrigulf] [list|assist|auto] [city:X] [country:X] [role:X] [3d] [older] [apply 1,3] [save] [setup [section]] [prefs] [help]"
+description: Job hunting agent for LinkedIn, Indeed, Bayt, Naukri Gulf and GulfTalent. On first run it interviews the user (country and city, all their resumes, one CV or a CV per role, platforms, apply mode) and saves the answers. Each run searches the chosen sites logged out for jobs posted since the last run, fit-checks every description against the user's own resumes, and shows a High / Medium / Low shortlist. Then, only for jobs the user picks in the session, it fills applications in their logged-in Chrome and either waits for them to click Submit or submits itself, asking whenever it is unsure. Arguments override saved preferences for one run (sites, list / assist / auto, city:, country:, role:, days:, apply 1,3, save, setup). Use when the user runs /rolexa or asks to find, shortlist or apply to jobs on these sites.
+argument-hint: "[linkedin|indeed|bayt|naukrigulf|gulftalent] [list|assist|auto] [city:X] [country:X] [role:X] [3d] [older] [apply 1,3] [save] [setup [section]] [prefs] [help]"
 ---
 
 # Rolexa
@@ -33,7 +33,7 @@ Order and case don't matter. Everything is **this run only** unless `save` is ad
 
 | Kind | Arguments | Effect |
 |---|---|---|
-| Sites | `linkedin` `indeed` `bayt` `naukrigulf` (aliases `li`, `naukri`, `ng`), `all` | Search only the named sites |
+| Sites | `linkedin` `indeed` `bayt` `naukrigulf` `gulftalent` (aliases `li`, `naukri`, `ng`, `gt`), `all` | Search only the named sites |
 | | `-bayt`, `no-indeed`, `skip-linkedin` | Saved sites minus that one |
 | Mode | `list` (aliases `links`, `shortlist`) | Shortlist with links only; the user applies |
 | | `assist` (`fill`, `review`) | Rolexa fills each form, the **user clicks Submit** |
@@ -65,9 +65,9 @@ How combinations resolve (the script enforces these; the examples are for explai
 1. **Browser:** use the built-in browser (`mcp__Claude_Browser__*`) when it exists. Never sign in there; close sign-in popups; never click "Continue with Google" or register. If only Claude in Chrome is available, follow SITES.md "No built-in browser".
 2. `python3 $R/scripts/rolexa.py plan <arguments>`. It prints every search URL per site with its date window, marks this run's start, and names the run files (`runs/<date>_<am|pm>.md` and `.tsv`).
 3. Site by site in the order printed (LinkedIn's searches come in a part-shuffled order, SITES.md "LinkedIn order"), **one page at a time, with random waits** (SITES.md "Pace and jitter"): a random 4–9 s after each load, a random 3–5 slow scrolls, page on only where SITES.md says, then a random gap before the next URL (LinkedIn 25–60 s, other sites 7–15 s). On a URL marked `[unverified pattern]`, follow SITES.md "Unverified URLs".
-4. On each results page run `scripts/collect_cards.js` with `javascript_tool`; append the TSV to `$SCRATCH/cards.tsv`.
+4. On each results page run `scripts/collect_cards.js` with `javascript_tool`; append the TSV to `$SCRATCH/cards.tsv`. GulfTalent has no results pages to walk: on its `GT` page run `scripts/gulftalent_cards.js` with the settings `plan` printed and append its `tsv` (SITES.md "GulfTalent").
 5. `python3 $R/scripts/registry.py filter $SCRATCH/cards.tsv > $SCRATCH/todo.tsv` (add `--all` when `plan` printed it). It drops seen IDs, cards posted before the site's last run, the same company + title from another site, and titles matching the user's skip lists. A short, generic title (4 words or fewer) whose match was first seen 14+ days ago is kept, flagged `repost? of <id> (<date>, <verdict>)` in column 7: recruiters reuse titles like "Software Engineer" for unrelated roles. Read those unless the earlier verdict settles it; if it was applied, check the tracker first.
-6. For each row in `todo.tsv`: open the `url` (a random 4–9 s after load; between jobs LinkedIn 20–40 s, other sites 8–14 s), run `scripts/extract_jd.js`, judge fit by SITES.md §Fit, list the gaps, pick the CV (SITES.md §CV), note the work type only if the page states it, and the apply type (Easy Apply / Indeed Apply / Bayt / Naukri Easy Apply / company site).
+6. For each row in `todo.tsv`: open the `url` (a random 4–9 s after load; between jobs LinkedIn 20–40 s, other sites 8–14 s), run `scripts/extract_jd.js`, judge fit by SITES.md §Fit, list the gaps, pick the CV (SITES.md §CV), note the work type only if the page states it, and the apply type (Easy Apply / Indeed Apply / Bayt / Naukri Easy Apply / GT Easy Apply / company site).
 7. Write `id\tcompany\ttitle\tverdict\tnote` lines to `$SCRATCH/verdicts.tsv`, then `registry.py record $SCRATCH/verdicts.tsv`.
 8. Write both run files:
    - `.md`: header with each site's window ("since Mon 05 Oct 09:00, 30h") and, if LinkedIn was blocked, the searches that ran and the one that hit the block, then one numbered sequence across **High** (Strong + Good), **Medium**, **Low** (Weak + Underlevel). Columns: #, role, company, site, fit, main gap, CV, apply type, link.

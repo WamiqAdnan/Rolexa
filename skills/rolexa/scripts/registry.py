@@ -28,7 +28,7 @@
 
 Data home: $ROLEXA_HOME or ~/.rolexa  (seen_jobs.tsv, last_run.tsv, config.json)
 Tracker: config 'tracker_csv' (the user picks it at setup), else ~/.rolexa/applications.csv
-Sites: linkedin, indeed, bayt, naukrigulf (aliases: li, naukri, ng)
+Sites: linkedin, indeed, bayt, naukrigulf (aliases: li, naukri, ng), gulftalent (aliases: gt, gulf)
 """
 import csv, datetime, json, math, os, re, sys
 from pathlib import Path
@@ -40,11 +40,12 @@ STATE = HOME / "last_run.tsv"
 STATE_HEADER = ["site", "last_run", "pending_start", "note"]
 APPS_HEADER = ["date", "site", "company", "title", "location", "fit", "cv", "mode", "status", "url", "notes", "updated"]
 LOG_FIELDS = APPS_HEADER[1:11]  # what 'log' reads, in order: site ... notes
-SITES = ["linkedin", "indeed", "bayt", "naukrigulf"]
-ALIAS = {"li": "linkedin", "naukri": "naukrigulf", "naukari": "naukrigulf", "ng": "naukrigulf"}
+SITES = ["linkedin", "indeed", "bayt", "naukrigulf", "gulftalent"]
+ALIAS = {"li": "linkedin", "naukri": "naukrigulf", "naukari": "naukrigulf", "ng": "naukrigulf",
+         "gt": "gulftalent", "gulf": "gulftalent", "gulf-talent": "gulftalent"}
 BUFFER = datetime.timedelta(hours=2)   # widens the search window for indexing lag
 SLACK = datetime.timedelta(hours=12)   # 'posted' text is coarse ("1 day ago"), so only drop clearly older cards
-DEFAULT_GAP = {"linkedin": 72, "indeed": 72, "bayt": 168, "naukrigulf": 168}  # hours, first run of a site
+DEFAULT_GAP = {"linkedin": 72, "indeed": 72, "bayt": 168, "naukrigulf": 168, "gulftalent": 168}  # hours, first run of a site
 DEFAULT_CAP = 8
 # Statuses that mean nothing was sent. Every other status counts toward the cap, 'unconfirmed' included:
 # a submit with no confirmation page has most likely gone through.
@@ -173,7 +174,7 @@ def parse_sites(args):
 
 
 def site_of(jid):
-    return {"indeed": "indeed", "bayt": "bayt", "ng": "naukrigulf"}.get(jid.split(":")[0], "linkedin")
+    return {"indeed": "indeed", "bayt": "bayt", "ng": "naukrigulf", "gt": "gulftalent"}.get(jid.split(":")[0], "linkedin")
 
 
 def window(site, gap):
@@ -196,6 +197,10 @@ def window(site, gap):
         if v is None:
             v, label, wide = 1, "30 days", "30 days"
         return dict(param="filters%5bjb_last_modification_date_interval%5d%5b%5d", value=str(v), label=label, wide=wide)
+    if site == "gulftalent":
+        # No date filter on its API: gulftalent_cards.js takes HOURS and drops older rows itself, so no cap.
+        hrs = max(math.ceil(h), 1)
+        return dict(param="HOURS", value=str(hrs), label=fmt_h(hrs), wide="")
     d = next((x for x in (7, 15, 30) if x * 24 >= h), None)
     if d is None:
         d, wide = 30, "30 days"

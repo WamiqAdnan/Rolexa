@@ -9,7 +9,7 @@ Open with two lines: what Rolexa does (finds jobs since the last run, fit-checks
 Show this, then wait for a clear yes ("I understand", "yes", "ok"):
 
 > Before we start:
-> - Rolexa isn't affiliated with LinkedIn, Indeed, Bayt or Naukri Gulf.
+> - Rolexa isn't affiliated with LinkedIn, Indeed, Bayt, Naukri Gulf or GulfTalent.
 > - These sites restrict automated use (LinkedIn's User Agreement forbids bots and scrapers, for example). Searching and applying with Rolexa may break their terms, and a site can restrict your account. Rolexa keeps the risk down (logged-out search, slow pace, a daily limit, stops at any CAPTCHA, never signs in) but can't remove it.
 > - You're responsible for following each site's terms and for every application sent in your name. The full disclaimer is in the README.
 >
@@ -105,7 +105,9 @@ Ask: **"Do you want a specialized CV for each role family, or one CV for everyth
 
 ## 6. sites
 
-Ask (multi-select) which platforms to use: **LinkedIn, Indeed, Bayt, Naukri Gulf**. Offer only the ones `rolexa.py countries` lists for their country, and say why any are missing (Bayt covers the Middle East and North Africa, Naukri Gulf covers only the six GCC countries; naukri.com for India is not supported). Save: `set sites '["linkedin","indeed"]'`.
+Ask (multi-select) which platforms to use: **LinkedIn, Indeed, Bayt, Naukri Gulf, GulfTalent**. Offer only the ones `rolexa.py countries` lists for their country, and say why any are missing (Bayt covers the Middle East and North Africa, Naukri Gulf covers only the six GCC countries, GulfTalent the GCC plus Egypt, Jordan and Lebanon; naukri.com for India is not supported). Save: `set sites '["linkedin","indeed"]'`.
+
+If they pick GulfTalent, choose its job categories. GulfTalent groups jobs by "Job Role" (https://www.gulftalent.com/jobs/category lists them). Propose the ones that match their role families (for software roles: "IT - Software & Web Development" and "IT - Network Administration") and confirm. More categories means more jobs to read and more noise. Save: `set gulftalent_categories '["IT - Software & Web Development"]'`.
 
 ## 7. mode
 
@@ -134,6 +136,7 @@ Show this, cut to their mode and sites, then `set checklist_shown true`:
 | Each site you picked | **Sign in to it in that Chrome yourself** and stay signed in. | Never signs in, never types a password, never creates an account. |
 | LinkedIn | Email and phone on your profile (Easy Apply reads them). | Uploads the right CV, answers the questions. |
 | Indeed / Bayt / Naukri Gulf | A complete profile with a CV uploaded: these sites refuse applications from an incomplete profile, and Bayt and Naukri Gulf send the CV saved on the profile. | Swaps the profile CV to the right one before each application. |
+| GulfTalent | A GulfTalent account with a complete profile. Its Easy Apply hasn't been tested end to end yet. | Fills it step by step and hands the job back at anything unexpected. |
 | While applying | Keep the Chrome window open and visible (not minimized): some apply buttons don't respond in a hidden tab. Stay nearby for questions. | Asks in chat whenever a form needs something not in your profile. |
 
 **Rolexa stops and hands the job back at:** a sign-in or register page, a company site that needs a new account, a CAPTCHA or "verify you are human", a password field, or anything that asks for payment.

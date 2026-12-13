@@ -72,6 +72,8 @@ If the form already shows a file input, skip steps 1, 2 and 4.
 - The CV upload is on the profile's CV page. Naukri Gulf renames uploads, so the file name can't confirm which CV is on. Rely on the "uploaded successfully" message.
 - **The tab must be visible, or the Apply buttons do nothing.** The page runs its apply step in `requestAnimationFrame`, which Chrome doesn't fire in hidden tabs. Check `document.visibilityState`; if not `"visible"`, ask the user to bring the Chrome window to the front (not minimized, not behind a full-screen app), then click with a real `computer` click. Don't shim browser functions or call the page's apply code from injected JS. If it still does nothing, hand the job over and say which CV is on the profile.
 
+**GulfTalent.** "Easy Apply" (jobs posted on GulfTalent) needs the user's GulfTalent login and **hasn't been tested end to end**: go one step at a time and hand the job back at anything unexpected. Whether it sends the profile CV or takes an upload isn't known yet: upload where there is a file input, and check the CV named on the review step. "Apply Now" on an employer-site copy leads off GulfTalent (unverified): treat what opens as a company site (below).
+
 **"Apply on company site"** (any source). A company portal. Continue only if it needs no new account; a portal that needs one goes back to the user. The cap counts it against the site where the job was found.
 
 ## One saved CV per site (Indeed, Bayt, Naukri Gulf)

@@ -1,7 +1,7 @@
 // Run on a logged-out search results page: LinkedIn (search page or its jobs-guest "see more" endpoint),
-// Indeed (any country site), Bayt or Naukri Gulf.
+// Indeed (any country site), Bayt, Naukri Gulf or GulfTalent (fallback).
 // Returns TSV: id \t title \t company \t location \t posted \t url
-// IDs: LinkedIn = bare number; others are prefixed indeed: / bayt: / ng:
+// IDs: LinkedIn = bare number; others are prefixed indeed: / bayt: / ng: / gt:
 (() => {
   const clean = s => (s || '').replace(/[\t\n\r]+/g, ' ').replace(/\s+/g, ' ').trim();
   const abs = h => h ? new URL(h, location.origin).href.split('?')[0] : '';
@@ -45,6 +45,15 @@
       const g = s => clean(c.querySelector(s)?.innerText);
       return jid && ['ng:' + jid, g('.designation-title'), g('.info-org'), g('.info-loc') + ' · ' + g('.info-exp'),
         g('.time') + (c.querySelector('.easy') ? ' · Easy Apply' : ''), href.split('?')[0]];
+    });
+  } else if (h.includes('gulftalent.com')) {
+    // Fallback only: the GulfTalent pass normally uses gulftalent_cards.js (its search API).
+    // Reads search, title and category result tables. These are NOT newest first across pages (SITES.md "GulfTalent").
+    rows = [...document.querySelectorAll('main table tr')].map(tr => {
+      const a = tr.querySelector('a[data-ga-label]'); const id = a?.getAttribute('data-ga-label');
+      const td = tr.querySelectorAll('td');
+      return id && ['gt:' + id, clean(a.innerText), clean(td[0]?.querySelector(':scope > a')?.innerText), clean(td[1]?.innerText),
+        clean(td[2]?.innerText) + (tr.querySelector('img.icon-easy-apply') ? ' · GT Easy Apply' : ''), abs(a.getAttribute('href'))];
     });
   }
   return rows.filter(Boolean).map(r => r.join('\t')).join('\n');
