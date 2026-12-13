@@ -1,8 +1,8 @@
 # Rolexa: searching and fit
 
-All four sites are searched **logged out**. `rolexa.py plan` builds every URL; this file explains them and what to do when one misbehaves. `collect_cards.js` and `extract_jd.js` detect the site themselves.
+All five sites are searched **logged out**. `rolexa.py plan` builds every URL; this file explains them and what to do when one misbehaves. `collect_cards.js` and `extract_jd.js` detect the site themselves.
 
-Job IDs: LinkedIn is a bare number; the others are `indeed:<jk>`, `bayt:<id>`, `ng:<jid>`. The same company + title on two sites is checked once (`dup-of:<id>`), except a title of 4 words or fewer whose match is 14+ days old: it comes back flagged `repost?`, since generic titles get reused.
+Job IDs: LinkedIn is a bare number; the others are `indeed:<jk>`, `bayt:<id>`, `ng:<jid>`, `gt:<id>`. The same company + title on two sites is checked once (`dup-of:<id>`), except a title of 4 words or fewer whose match is 14+ days old: it comes back flagged `repost?`, since generic titles get reused.
 
 ## Date window: since each site's last run
 
@@ -14,8 +14,9 @@ Job IDs: LinkedIn is a bare number; the others are `indeed:<jk>`, `bayt:<id>`, `
 | Indeed | `fromage=` | 1 / 3 / 7 / 14 days: the smallest that covers the gap |
 | Bayt | `jb_last_modification_date_interval` | `3` = 24 h, `2` = 7 days, `1` = 30 days |
 | Naukri Gulf | `freshness=` | 7 / 15 / 30 days (7 is the shortest) |
+| GulfTalent | `HOURS` in `gulftalent_cards.js` | any number of hours: its API has no date filter, so the script drops older jobs itself |
 
-- A site's first run looks back 3 days (LinkedIn, Indeed) or 7 days (Bayt, Naukri Gulf).
+- A site's first run looks back 3 days (LinkedIn, Indeed) or 7 days (Bayt, Naukri Gulf, GulfTalent).
 - The coarse filters return older cards; `registry.py filter` drops cards whose posted text ("3 hours ago", "25 Sep") is before the last run, with 12 h slack. Unreadable dates are kept.
 - If the gap is longer than a site's widest filter, `plan` warns: older postings can't be reached logged out.
 
@@ -28,11 +29,11 @@ LinkedIn's guest search is rate-limited per IP: on a throttled IP it can allow o
   Keep one call at 30 s or less; chain two calls for longer gaps. On linkedin.com don't `eval` code in the same call as an `await` (the page's CSP blocks it); run it in the next call.
 - Use it in place of fixed waits, so no two gaps are the same.
 
-| Step | LinkedIn | Indeed, Bayt, Naukri Gulf |
+| Step | LinkedIn | Indeed, Bayt, Naukri Gulf, GulfTalent |
 |---|---|---|
 | After a page loads, before reading it | 4–9 s | 3–7 s |
 | Scrolls on a results page | 3–5 (pick the count at random), 2.5–6.5 s apart | 2–3, 2–5 s apart |
-| Between two results pages (next search, see-more page) | **25–60 s** (two chained calls of 12–30 s) | 7–15 s |
+| Between two results pages (next search, see-more page; GulfTalent's API calls, built into its script) | **25–60 s** (two chained calls of 12–30 s) | 7–15 s |
 | Between two job pages | 20–40 s | 8–14 s |
 
 Jitter is pacing, not a way past a block: on a 429 or CAPTCHA the blocked page rule still applies.
@@ -65,6 +66,18 @@ Jitter is pacing, not a way past a block: on a 429 or CAPTCHA the blocked page r
 - Cards show `Easy Apply`, the posted time and the experience band ("5 - 10 Years"); a band starting far above the user's years is Weak.
 - `workType` comes from the page title (On-site / Remote / Hybrid).
 
+## GulfTalent
+
+- Covers the six GCC countries plus Egypt, Jordan and Lebanon (`rolexa.py countries`). The country ids in `rolexa.py` come from GulfTalent's own filter list.
+- **Why an API call, not results pages:** GulfTalent's result pages aren't newest first. They list jobs posted on GulfTalent first (newest first), then jobs it copies from employer career sites (newest first again), and title pages also rank by how well the title matches. So a two-day-old job can sit on page 4. The pass reads `/api/jobs/search` instead, the same call GulfTalent's own search page makes.
+- **The pass:** open the `GT` URL `plan` printed (one normal page load), wait 3–7 s, then run `scripts/gulftalent_cards.js` with the four settings from plan's `set in gulftalent_cards.js` line (`HOURS`, `COUNTRY`, `CATEGORIES`, `CITIES`). It looks the category names up in GulfTalent's filter list (one call), then reads 100 jobs per call, newest first, waiting 7–15 s between calls. It stops at the end of the results, once an employer-site copy is older than the window, or after 6 calls. Usually 2–4 calls in all.
+- **Categories:** GulfTalent's "Job Role" names, long or short ("IT - Software & Web Development" or "Software"), saved as `gulftalent_categories` at setup (SETUP.md 6). Without them, `plan` uses the two IT categories. A name GulfTalent doesn't know returns `{ error, categories }` with the valid names: fix the setting and run the script again.
+- **Cities:** filtered by each job's location text. Jobs listed for the whole country ("UAE") are kept.
+- **Output:** `{ pages, stop, kept, tsv }`. Append `tsv` to `$SCRATCH/cards.tsv`. `{ blocked: true, status }` = the blocked page rule.
+- **Posted column:** the API gives a day stamp, so the script writes the youngest the job can be ("70 hours ago (10 Dec)") and `registry.py filter` makes the cut. It also says how to apply: `GT Easy Apply` (posted on GulfTalent) or `employer site` (a copy; the application is on the employer's own site).
+- **Fallback:** if the API is gone but pages still load, `collect_cards.js` reads any GulfTalent results table. Because of the blocks, every page of a category then has to be read; otherwise skip the site and say so.
+- **Job page:** the card `url`. `extract_jd.js` adds GulfTalent's fact grid: `nationality`, `salary` (often a posted band), `jobType`, `arabic`, `gender`, and `apply` (`Easy Apply` or `Apply Now`).
+
 ## Unverified URLs
 
 The URL patterns were tested end to end for the UAE at country level. `plan` marks the rest `[unverified pattern]` (other countries' Indeed/Bayt/Naukri Gulf, and city pages on Bayt/Naukri Gulf). On the first such URL per site:
@@ -73,11 +86,14 @@ The URL patterns were tested end to end for the UAE at country level. `plan` mar
 2. If it 404s, redirects to a home page, or returns no cards while the site clearly has jobs: try the **country-level** URL for that site (drop `-in-<city>`) and judge the city from each card's location.
 3. If that fails too, skip the site for this run and tell the user which URL failed. Don't guess other URL shapes.
 
+GulfTalent was tested for the UAE. In another country, check that the first run's rows carry that country's locations; if `kept` is 0 while GulfTalent clearly lists jobs there, skip it this run and say so.
+
 ## No built-in browser
 
 The Claude desktop app's built-in browser keeps searching away from the user's signed-in accounts. Without it (e.g. the terminal CLI), ask before searching with Claude in Chrome, because that browser is signed in:
 - LinkedIn: use only the jobs-guest see-more endpoint above, starting at `&start=0`. It returns guest cards even when signed in.
 - Indeed, Bayt, Naukri Gulf: the signed-in pages may differ. If `collect_cards.js` returns nothing, stop that site and say so.
+- GulfTalent: `gulftalent_cards.js` makes the same API calls; when signed in they carry the user's cookies.
 - Keep the same pace, or slower. This path is less tested.
 
 ## Blocked page rule
@@ -93,10 +109,11 @@ Judge against the description's **must-haves**, not its title, using only `profi
 | **Strong** | Every must-have is backed by the profile; gaps are nice-to-haves only. |
 | **Good** | One real but non-core gap. |
 | **Medium** | A must-have is missing, but the core work matches. |
-| **Weak** | The core stack or domain is missing. Typical signals: a main language or framework the profile lacks; required years well above theirs (about 3+ more); a required language, licence, clearance or citizenship they lack; a location or on-site rule they ruled out. |
+| **Weak** | The core stack or domain is missing. Typical signals: a main language or framework the profile lacks; required years well above theirs (about 3+ more); a required language, licence, clearance or citizenship they lack, or a nationality list that leaves out theirs (GulfTalent's Nationality field); a location or on-site rule they ruled out. |
 | **Underlevel** | Clearly junior for their experience, or a posted salary below their floor in `profile.md`. |
 
 - Name the main gap in a few words ("needs Kubernetes", "8+ yrs", "Arabic required").
+- GulfTalent's Nationality field: "Any Nationality" and "Not Specified" are fine. If `profile.md` doesn't give the user's nationality, ask once and add it under Work authorization.
 - Never count a **Do NOT claim** item as a match.
 - When a highlight in `profile.md` fits the role, mention it in the note; it helps the user decide.
 

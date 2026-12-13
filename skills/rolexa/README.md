@@ -1,6 +1,6 @@
 # Rolexa skill (`/rolexa`)
 
-A [Claude Code](https://claude.com/claude-code) skill, shipped alongside the Rolexa app in this repo, that hunts jobs on **LinkedIn, Indeed, Bayt and Naukri Gulf**, checks each posting against your own resumes, and applies only to the jobs you pick.
+A [Claude Code](https://claude.com/claude-code) skill, shipped alongside the Rolexa app in this repo, that hunts jobs on **LinkedIn, Indeed, Bayt, Naukri Gulf and GulfTalent**, checks each posting against your own resumes, and applies only to the jobs you pick.
 
 ```
 /rolexa
@@ -27,7 +27,7 @@ The first `/rolexa` asks you, once:
 2. the **country and city** (or cities) to search,
 3. **all your resumes so far** (a folder or files). It reads them to learn your experience quickly and builds a profile you can correct,
 4. **one CV for everything, or a specialized CV per role family** (frontend, backend, AI, ...). It can draft missing variants from your existing CV for your approval,
-5. which **platforms**: LinkedIn, Indeed, Bayt, Naukri Gulf (only those that cover your country),
+5. which **platforms**: LinkedIn, Indeed, Bayt, Naukri Gulf, GulfTalent (only those that cover your country),
 6. the **mode**: `list`, `assist` or `auto`,
 7. then shows you exactly **what you need to set up yourself, and from which point Rolexa takes over**.
 
@@ -72,7 +72,7 @@ Rules for combining them:
 
 ## Daily limit
 
-Rolexa applies to at most **8 jobs per site per day** (LinkedIn, Indeed, Bayt and Naukri Gulf each get 8). Before every application it checks today's count in your log, and once a site reaches its limit, that site's remaining jobs wait for tomorrow. Submissions without a confirmation page count too. Applications you make yourself count once you tell Rolexa about them, so it can add them to the tracker.
+Rolexa applies to at most **8 jobs per site per day** (LinkedIn, Indeed, Bayt, Naukri Gulf and GulfTalent each get 8). Before every application it checks today's count in your log, and once a site reaches its limit, that site's remaining jobs wait for tomorrow. Submissions without a confirmation page count too. Applications you make yourself count once you tell Rolexa about them, so it can add them to the tracker.
 
 Setup asks whether you want a lower limit; `/rolexa setup cap` changes it later. There's no argument to raise it for one run.
 
@@ -104,6 +104,7 @@ It also breaks the numbers down by site, fit and mode. If the folder is a public
 | Applying (`assist`, `auto`) | Install **Claude in Chrome** and connect it to your Claude account | Works in its own tab group in your Chrome |
 | Each site | **Sign in yourself** in that Chrome | Never signs in, never types passwords, never creates accounts |
 | Indeed, Bayt, Naukri Gulf | Complete your profile there and upload a CV | Swaps the profile CV to the right one before each application |
+| GulfTalent | An account with a complete profile | Fills Easy Apply step by step (not tested end to end yet) and hands the job back when unsure |
 | While applying | Keep Chrome visible and stay nearby for questions | Asks in chat whenever it is unsure |
 
 Rolexa hands the job back to you at any sign-in or register page, a company site that needs a new account, a CAPTCHA, a password field, or a payment.
@@ -139,8 +140,9 @@ Rolexa only claims what your resumes and profile support. Anything in the Do NOT
 
 ## Limits and honesty
 
-- **Tested end to end for the UAE** at country level, on all four sites. Other countries and city-level Bayt / Naukri Gulf pages use the same URL shapes but are unverified; Rolexa checks the first page and falls back to the country page, or skips the site and tells you.
-- Bayt covers the Middle East and North Africa; Naukri Gulf covers the six GCC countries. naukri.com (India) is not supported.
+- **Tested end to end for the UAE** at country level, on LinkedIn, Indeed, Bayt and Naukri Gulf. GulfTalent search was tested for the UAE; applying there hasn't been tested yet. Other countries and city-level Bayt / Naukri Gulf pages use the same URL shapes but are unverified; Rolexa checks the first page and falls back to the country page, or skips the site and tells you.
+- Bayt covers the Middle East and North Africa; Naukri Gulf covers the six GCC countries; GulfTalent covers the GCC plus Egypt, Jordan and Lebanon. naukri.com (India) is not supported.
+- GulfTalent is read through its own search API (the call its search page makes), because its result pages aren't sorted newest first.
 - Logged-out Indeed shows page 1 only, and logged-out LinkedIn ignores the remote / hybrid filter (Rolexa reads the work type from the description).
 - Job sites change their pages. If a script stops returning cards, the selectors in `scripts/collect_cards.js` and `scripts/extract_jd.js` need updating.
 
@@ -148,7 +150,7 @@ Rolexa only claims what your resumes and profile support. Anything in the Do NOT
 
 **Read this before using Rolexa. Setup asks you to confirm it.**
 
-- Rolexa is an independent project. It is not affiliated with, endorsed by or connected to LinkedIn, Indeed, Bayt or Naukri Gulf. Their names are trademarks of their owners.
+- Rolexa is an independent project. It is not affiliated with, endorsed by or connected to LinkedIn, Indeed, Bayt, Naukri Gulf or GulfTalent. Their names are trademarks of their owners.
 - **Job sites restrict automated use.** LinkedIn's User Agreement, for example, forbids using bots, scrapers or other automated means to access its service, and other sites have similar terms. Searching and applying with Rolexa may break those terms, and a site can restrict or close your account.
 - Rolexa keeps that risk down but can't make automated use permitted. It searches logged out, away from your accounts. It moves at a slow, human pace with random waits between pages, caps applications per site per day, and stops at the first CAPTCHA or warning. It never signs in for you, and in `assist` mode (recommended) you click Submit yourself.
 - **You decide whether to use it, and you are responsible for following each site's terms** and for every application sent in your name. Check what Rolexa fills in before it goes out.
@@ -172,6 +174,7 @@ skills/rolexa/
     registry.py       seen jobs, last runs, title filter, application log
     resume_text.py    reads .docx / .pdf / .txt resumes
     collect_cards.js  reads job cards from a results page
+    gulftalent_cards.js  reads GulfTalent's newest jobs through its search API
     extract_jd.js     reads a job description page
     capture_file_input.js  attaches a CV without the OS file picker
 ```

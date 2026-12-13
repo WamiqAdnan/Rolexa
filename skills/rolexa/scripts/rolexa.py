@@ -26,28 +26,31 @@ PROFILE = HOME / "profile.md"
 RUNS = HOME / "runs"
 SITES = registry.SITES
 
-# code: (name, aliases, Indeed host, Bayt country slug, Naukri Gulf country slug). None = site doesn't cover it.
+# code: (name, aliases, Indeed host, Bayt country slug, Naukri Gulf country slug, GulfTalent country id).
+# None = site doesn't cover it. GulfTalent ids come from its own filter list (/api/jobs/search with
+# config[filters]=ENABLED), read 2026-12-13; the country must also be in this table to search it.
 COUNTRIES = {
-    "ae": ("United Arab Emirates", ["uae", "emirates"], "ae.indeed.com", "uae", "uae"),
-    "sa": ("Saudi Arabia", ["ksa", "saudi"], "sa.indeed.com", "saudi-arabia", "saudi-arabia"),
-    "qa": ("Qatar", [], "qa.indeed.com", "qatar", "qatar"),
-    "kw": ("Kuwait", [], "kw.indeed.com", "kuwait", "kuwait"),
-    "bh": ("Bahrain", [], "bh.indeed.com", "bahrain", "bahrain"),
-    "om": ("Oman", [], "om.indeed.com", "oman", "oman"),
-    "eg": ("Egypt", [], "eg.indeed.com", "egypt", None),
-    "jo": ("Jordan", [], None, "jordan", None),
-    "lb": ("Lebanon", [], None, "lebanon", None),
-    "pk": ("Pakistan", [], "pk.indeed.com", None, None),
-    "in": ("India", [], "in.indeed.com", None, None),
-    "gb": ("United Kingdom", ["uk", "britain", "england"], "uk.indeed.com", None, None),
-    "ie": ("Ireland", [], "ie.indeed.com", None, None),
-    "us": ("United States", ["usa", "america"], "www.indeed.com", None, None),
-    "ca": ("Canada", [], "ca.indeed.com", None, None),
-    "au": ("Australia", [], "au.indeed.com", None, None),
-    "de": ("Germany", [], "de.indeed.com", None, None),
-    "nl": ("Netherlands", ["holland"], "nl.indeed.com", None, None),
-    "sg": ("Singapore", [], "sg.indeed.com", None, None),
+    "ae": ("United Arab Emirates", ["uae", "emirates"], "ae.indeed.com", "uae", "uae", "10111111000000"),
+    "sa": ("Saudi Arabia", ["ksa", "saudi"], "sa.indeed.com", "saudi-arabia", "saudi-arabia", "10111112000000"),
+    "qa": ("Qatar", [], "qa.indeed.com", "qatar", "qatar", "10111114000000"),
+    "kw": ("Kuwait", [], "kw.indeed.com", "kuwait", "kuwait", "10111113000000"),
+    "bh": ("Bahrain", [], "bh.indeed.com", "bahrain", "bahrain", "10111115000000"),
+    "om": ("Oman", [], "om.indeed.com", "oman", "oman", "10111116000000"),
+    "eg": ("Egypt", [], "eg.indeed.com", "egypt", None, "10229362000000"),
+    "jo": ("Jordan", [], None, "jordan", None, "10229117000000"),
+    "lb": ("Lebanon", [], None, "lebanon", None, "10229411000000"),
+    "pk": ("Pakistan", [], "pk.indeed.com", None, None, None),
+    "in": ("India", [], "in.indeed.com", None, None, None),
+    "gb": ("United Kingdom", ["uk", "britain", "england"], "uk.indeed.com", None, None, None),
+    "ie": ("Ireland", [], "ie.indeed.com", None, None, None),
+    "us": ("United States", ["usa", "america"], "www.indeed.com", None, None, None),
+    "ca": ("Canada", [], "ca.indeed.com", None, None, None),
+    "au": ("Australia", [], "au.indeed.com", None, None, None),
+    "de": ("Germany", [], "de.indeed.com", None, None, None),
+    "nl": ("Netherlands", ["holland"], "nl.indeed.com", None, None, None),
+    "sg": ("Singapore", [], "sg.indeed.com", None, None, None),
 }
+GT_DEFAULT_CATEGORIES = ["IT - Software & Web Development", "IT - Network Administration"]
 VERIFIED = {"ae"}  # URL patterns tested end to end; elsewhere they follow the same shape but are unchecked
 
 MODES = {"list": "list", "links": "list", "list-only": "list", "links-only": "list", "shortlist": "list",
@@ -92,7 +95,7 @@ def available(site, loc):
         return True
     if site == "indeed":
         return bool(loc.get("indeed_host") or (row and row[2]))
-    return bool(row and row[3 if site == "bayt" else 4])
+    return bool(row and row[{"bayt": 3, "naukrigulf": 4, "gulftalent": 5}[site]])
 
 
 def missing_sections(cfg):
@@ -371,6 +374,9 @@ def urls(site, roles, loc, w):
                 out.append((f"IN-{n // 9 + 1}" + (f"@{c}" if c else ""),
                             f"https://{host}/jobs?q={quote_plus(q)}&l={quote_plus(c or loc['country'])}"
                             f"&fromage={w['value']}&sort=date", ok))
+    elif site == "gulftalent":
+        # One API pass from any GulfTalent page: gulftalent_cards.js takes the settings plan prints (SITES.md).
+        out.append(("GT", "https://www.gulftalent.com/", ok))
     else:
         slugs = list(dict.fromkeys(s for x in roles for s in (x.get("slugs") or [slug(x["keywords"][0])])))
         place = row[3] if site == "bayt" else row[4]
@@ -413,6 +419,14 @@ def plan(argv):
         print(f"\n{site} · {when} · window {w['param'].split('%5b')[0]}={w['value']} ({w['label']}) · stamp {stamp}{warn}")
         for tag, u, ok in urls(site, roles, r["location"], w):
             print(f"  {tag}\t{u}" + ("" if ok else "\t[unverified pattern: if it 404s, redirects or is empty, see SITES.md]"))
+        if site == "gulftalent":
+            cats = cfg.get("gulftalent_categories") or GT_DEFAULT_CATEGORIES
+            loc = r["location"]
+            print(f"  set in gulftalent_cards.js: HOURS = {w['value']}; COUNTRY = '{COUNTRIES[loc['code']][5]}'; "
+                  f"CATEGORIES = {json.dumps(cats, ensure_ascii=False)}; CITIES = {json.dumps(loc.get('cities') or [], ensure_ascii=False)}")
+            if not cfg.get("gulftalent_categories"):
+                print("  note: gulftalent_categories not set, so the two IT categories are used; "
+                      "choose the user's with 'setup sites' (SETUP.md 6)")
 
 
 def latest():
